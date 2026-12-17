@@ -57,6 +57,25 @@ def make_json_serializable(obj):
         return obj.tolist()
     return obj
 
+VARIABLE_LABELS = {
+    "npi_group": "Nottingham Prognostic Index group",
+    "subtype": "PAM50 subtype",
+    "er": "ER status",
+    "her2": "HER2 status",
+    "hormone_tx": "hormone therapy",
+    "chemo": "chemotherapy",
+}
+
+
+def format_p(p: float) -> str:
+    """Format a p-value for display: never show 'p = 0.0000'."""
+    if p < 0.0001:
+        return "p < 0.0001"
+    if p < 0.001:
+        return f"p = {p:.1e}"
+    return f"p = {p:.3f}"
+
+
 @tool
 def kaplan_meier_analysis(stratify_by: str) -> dict:
     """
@@ -84,6 +103,9 @@ def kaplan_meier_analysis(stratify_by: str) -> dict:
     plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False})
 
     groups = df[stratify_by].dropna().unique()
+    if stratify_by == "npi_group":
+        order = ["Excellent", "Good", "Moderate", "Poor"]
+        groups = [g for g in order if g in set(groups)]
     results = {}
     skipped = {}
 
@@ -106,18 +128,20 @@ def kaplan_meier_analysis(stratify_by: str) -> dict:
     # Log-rank test
     valid = df.dropna(subset=[stratify_by])
     res = multivariate_logrank_test(valid["os_months"], valid[stratify_by], valid["os_event"])
-    ax.text(0.05, 0.08, f"Log-rank p = {res.p_value:.4f}",
+    ax.text(0.05, 0.08, f"Log-rank {format_p(res.p_value)}",
             transform=ax.transAxes, fontsize=9, color=COLORS["gray"],
             bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=COLORS["gray"], alpha=0.7))
 
     ax.set_xlabel("Time (months)")
     ax.set_ylabel("Overall survival")
-    ax.set_title(f"Kaplan-Meier — stratified by {stratify_by}", fontweight="bold")
+    label = VARIABLE_LABELS.get(stratify_by, stratify_by)
+    ax.set_title(f"Kaplan-Meier — stratified by {label}", fontweight="bold")
     ax.legend(fontsize=8, loc="upper right")
 
     return make_json_serializable({
         "stratify_by": stratify_by,
         "logrank_p": float(res.p_value),
+        "logrank_p_display": format_p(res.p_value),
         "significant": bool(res.p_value < 0.05),
         "groups": results,
         "skipped_groups": skipped,
