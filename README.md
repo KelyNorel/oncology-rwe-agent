@@ -48,6 +48,10 @@ Scientific Report + Figures
 *Kaplan-Meier curves stratified by PAM50 subtype (log-rank p < 0.0001)*
 ![Subtype Survival](docs/screenshots/screenshot_02_subtype_survival_v2.png)
 
+### Survival by Nottingham Prognostic Index Group
+*Kaplan-Meier curves by NPI group (Excellent < 2.4 <= Good < 3.4 <= Moderate < 5.4 <= Poor; log-rank p < 0.0001). Median survival falls from 195 months (Excellent) to 61 months (Poor).*
+![NPI Survival](docs/screenshots/screenshot_07_npi_survival.png)
+
 ### Domain Boundary Handling
 *Agent correctly declines out-of-scope questions*
 ![Domain Boundary](docs/screenshots/screenshot_03_domain_boundary.png)
