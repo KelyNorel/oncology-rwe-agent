@@ -46,7 +46,7 @@ Scientific Report + Figures
 
 ### Survival by Molecular Subtype
 *Kaplan-Meier curves stratified by PAM50 subtype (log-rank p < 0.0001)*
-![Subtype Survival](docs/screenshots/screenshot_02_subtype_survival.png)
+![Subtype Survival](docs/screenshots/screenshot_02_subtype_survival_v2.png)
 
 ### Domain Boundary Handling
 *Agent correctly declines out-of-scope questions*
