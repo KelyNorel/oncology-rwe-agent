@@ -220,7 +220,9 @@ fixes and an LLM-as-a-Judge check for faithfulness.
 ## Correction (December 2026)
 
 The first version analyzed a truncated download: 496 patients, the first 500 IDs of the study.
-On the full data (1,981 patients) several results changed, so earlier figures should not be used.
+On the full data (1,981 patients) several results changed.
+**The code, data figures and survival results in this repository are now corrected and use the full data.**
+Please disregard numbers from earlier versions.
 
 | | First 500 IDs | Full data |
 |---|---|---|
