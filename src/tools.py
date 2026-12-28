@@ -31,6 +31,8 @@ COLORS = {
 
 def load_data():
     df = pd.read_csv(DATA_PATH)
+    # METABRIC codes samples that PAM50 could not assign to a subtype as "NC"
+    df["subtype"] = df["subtype"].replace("NC", "Not classified")
     df["er_bin"]      = (df["er"] == "Positive").astype(int)
     df["her2_bin"]    = (df["her2"] == "Positive").astype(int)
     df["chemo_bin"]   = (df["chemo"] == "YES").astype(int)
