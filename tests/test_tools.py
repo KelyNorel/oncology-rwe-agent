@@ -146,3 +146,47 @@ def test_followup_is_not_the_median_of_observed_times(cohort_csv):
     out = tools.describe_dataset.invoke({})
     # Deaths cut observed times short, so reverse Kaplan-Meier follow-up is longer
     assert out["median_followup_months"] > pd.read_csv(cohort_csv)["os_months"].median()
+
+
+def test_npi_formula_by_hand():
+    import pandas as pd
+    from src.get_data import nottingham_index
+
+    # MB-0000: grade 3, 22 mm, 10 positive nodes -> 0.2 * 2.2 cm + 3 + 3 = 6.44
+    out = nottingham_index(pd.Series([3, 1, 2, None]), pd.Series([22, 20, 30, 10]), pd.Series([10, 0, 3, 0]))
+    assert out[:3].tolist() == [6.44, 2.4, 4.6]
+    assert pd.isna(out[3])  # missing grade: no NPI
+
+
+def test_cox_is_not_penalized(cohort_csv):
+    from lifelines import CoxPHFitter
+
+    df = tools.load_data()[["os_months", "os_event", "grade", "lymph_nodes"]]
+    expected = CoxPHFitter().fit(df, "os_months", "os_event").hazard_ratios_["grade"]
+    out = tools.cox_model.invoke({"features": ["grade", "lymph_nodes"]})
+    assert out["hazard_ratios"]["exp(coef)"]["grade"] == pytest.approx(expected, abs=0.001)
+
+
+def test_tools_report_patients_excluded_for_missing_data(cohort_csv, tmp_path, monkeypatch):
+    import pandas as pd
+
+    df = pd.read_csv(cohort_csv)
+    df.loc[df.index[:7], "grade"] = float("nan")
+    path = tmp_path / "missing_grade.csv"
+    df.to_csv(path, index=False)
+    monkeypatch.setattr(tools, "DATA_PATH", str(path))
+
+    cox = tools.cox_model.invoke({"features": ["grade", "age"]})
+    assert (cox["n_used"], cox["n_excluded_missing_data"]) == (len(df) - 7, 7)
+    assert set(cox["proportional_hazards_test"]["p"]) == {"grade", "age"}
+    assert tools.ml_prediction.invoke({"cutoff_months": 60})["n_excluded_missing_features"] == 7
+
+
+def test_km_rejects_columns_that_are_not_groups(cohort_csv):
+    assert "error" in tools.kaplan_meier_analysis.invoke({"stratify_by": "os_event"})
+
+
+def test_km_medians_match_the_numbers_shown(cohort_csv):
+    out = tools.kaplan_meier_analysis.invoke({"stratify_by": "er"})
+    for g in out["groups"].values():
+        assert g["median_os_months"] == round(g["median_os_months"], 1)

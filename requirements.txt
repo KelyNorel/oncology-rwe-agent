@@ -43,6 +43,7 @@ langgraph-prebuilt==1.1.0
 langgraph-sdk==0.3.14
 langsmith==0.8.4
 lifelines==0.30.3
+Markdown==3.10
 MarkupSafe==3.0.3
 matplotlib==3.10.9
 narwhals==2.21.0

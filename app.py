@@ -5,7 +5,10 @@ app.py — Streamlit UI for the Oncology RWE Co-Scientist Agent
 import streamlit as st
 import base64
 from PIL import Image
+import html
 import io
+import re
+import markdown
 from src.agent import run_agent, check_model_available
 import time
 
@@ -45,7 +48,7 @@ st.markdown("""
 An AI-powered research agent that analyzes real-world breast cancer survival data
 using Kaplan-Meier curves, Cox PH models, and ML prediction.
 
-**Dataset:** METABRIC (n=496 patients, median follow-up 7.8 years)
+**Dataset:** METABRIC (n=1,981 patients, median follow-up 16.3 years)
 """)
 
 # ── Sidebar ────────────────────────────────────────────────────────────────────
@@ -127,6 +130,11 @@ if st.button("🔍 Run Analysis", type="primary", use_container_width=True):
             </div>
             """
 
+        # Markdown needs a blank line before a list, which the model often leaves out
+        spaced = re.sub(r"(?m)^(?!\s*(?:[-*]|\d+\.)\s)(.*\S.*)\n(?=\s*(?:[-*]|\d+\.)\s)",
+                        r"\1\n\n", result["response"])
+        report_body = markdown.markdown(spaced, extensions=["tables", "sane_lists"])
+
         report_html = f"""<!DOCTYPE html>
 <html>
 <head>
@@ -137,6 +145,8 @@ if st.button("🔍 Run Analysis", type="primary", use_container_width=True):
                 padding: 0 20px; color: #2E4057; }}
         h1 {{ color: #2E4057; border-bottom: 2px solid #048A81; padding-bottom: 10px; }}
         h2 {{ color: #048A81; }}
+        table {{ border-collapse: collapse; }}
+        th, td {{ border: 1px solid #ddd; padding: 4px 10px; text-align: left; }}
         .meta {{ color: #6C757D; font-size: 0.9em; margin-top: 40px;
                  border-top: 1px solid #ddd; padding-top: 10px; }}
     </style>
@@ -144,9 +154,9 @@ if st.button("🔍 Run Analysis", type="primary", use_container_width=True):
 <body>
     <h1>🔬 Oncology RWE Analysis Report</h1>
     <h2>Research Question</h2>
-    <p>{question}</p>
+    <p>{html.escape(question)}</p>
     <h2>Scientific Findings</h2>
-    {result["response"].replace(chr(10), "<br>")}
+    {report_body}
     <h2>Figures</h2>
     {plots_html if plots_html else "<p>No figures generated.</p>"}
     <div class="meta">

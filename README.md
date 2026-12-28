@@ -32,8 +32,8 @@ Scientific Report + Figures
 ```
 **Tools available to the agent:**
 - `describe_dataset` — dataset overview and summary statistics
-- `kaplan_meier_analysis` — KM survival curves stratified by clinical variable
-- `cox_model` — multivariable Cox PH model with forest plot
+- `kaplan_meier_analysis` — KM survival curves stratified by clinical variable, with 5-, 10- and 20-year survival
+- `cox_model` — multivariable Cox PH model with forest plot, patients used and excluded, and a proportional hazards test
 - `ml_prediction` — mortality prediction (Logistic Regression, Random Forest), cross-validated, excluding patients censored before the cutoff
 
 ## Screenshots
@@ -45,21 +45,18 @@ Scientific Report + Figures
 ![Dataset Overview](docs/screenshots/screenshot_01_dataset_overview.png)
 
 ### Survival by Molecular Subtype
-*Kaplan-Meier curves stratified by PAM50 subtype (log-rank p < 0.0001)*
+*Kaplan-Meier curves stratified by molecular subtype: PAM50 plus claudin-low (log-rank p < 0.0001)*
 ![Subtype Survival](docs/screenshots/screenshot_02_subtype_survival_v2.png)
 
 ### Survival by Nottingham Prognostic Index Group
-*Kaplan-Meier curves by NPI group (Excellent < 2.4 <= Good < 3.4 <= Moderate < 5.4 <= Poor; log-rank p < 0.0001). Median survival is about 16 years in the Excellent and Good groups (192 and 198 months), 150 months in Moderate and 55 months in Poor.*
+*Kaplan-Meier curves by NPI group (Excellent <= 2.4 < Good <= 3.4 < Moderate <= 5.4 < Poor; log-rank p < 0.0001). Median survival: 234 months (Excellent), 221 (Good), 163 (Moderate), 86 (Poor). NPI is computed from grade, tumor size and nodes; 165 patients with any of them missing are left out.*
 ![NPI Survival](docs/screenshots/screenshot_07_npi_survival.png)
-
-### Domain Boundary Handling
-*Agent correctly declines out-of-scope questions*
-![Domain Boundary](docs/screenshots/screenshot_03_domain_boundary.png)
 
 ## Dataset
 
 **METABRIC** (Molecular Taxonomy of Breast Cancer International Consortium)  
 1,981 patients with overall survival (of 2,509 in the study) | Median overall survival: 156.3 months | Median follow-up: 195.5 months (reverse Kaplan-Meier)  
+Endpoint: overall survival, death from any cause  
 Source: [cBioPortal](https://www.cbioportal.org/study/summary?id=brca_metabric)
 
 `src/get_data.py` downloads the full clinical data from the cBioPortal API and cleans it.  
@@ -126,7 +123,7 @@ streamlit run app.py
 
 ### Tests (`tests/`, run in GitHub Actions on every push)
 
-49 pytest tests that need no API key and no patient data: the tools run on a synthetic
+57 pytest tests that need no API key and no patient data: the tools run on a synthetic
 cohort with the METABRIC schema (hazard tied to grade and lymph nodes, so the Cox test
 checks that the model recovers the true risk factors), and the LangGraph control flow
 runs against a scripted LLM (tool routing, multi-tool loops, out-of-scope questions,
@@ -152,13 +149,14 @@ Writing the tests surfaced and fixed four silent failure modes in the tools:
 
 ### Agent evaluation (`eval/`)
 
-25 labeled questions in five categories: single-tool, multi-tool (including confounder
-adjustment), variables the dataset does not contain, out-of-scope requests, and ambiguous
-requests. Each question runs several times and every trace is scored on:
+25 labeled questions in six categories: single-tool, multi-tool (including confounder
+adjustment), variables the dataset does not contain, out-of-scope requests, questions about an
+individual patient, and ambiguous requests. Each question runs several times and every trace is scored on:
 
 - **Tool selection:** recall of the expected analyses and precision of the calls made
 - **Argument accuracy:** stratification variable, required Cox covariates, ML cutoff
 - **Failure handling:** says when the data cannot answer the question; declines out-of-scope requests without running analyses
+- **Completeness:** the answer is not empty or cut off by the token limit
 - **Numeric traceability:** decimals in the answer that match no tool output, listed for review as candidate hallucinations
 - **Consistency, latency, LLM steps and tokens** across repeated runs
 
@@ -167,7 +165,7 @@ python -m eval.run_eval --runs 3   # needs ANTHROPIC_API_KEY and the METABRIC da
 python -m eval.score               # writes eval/results/report.md
 ```
 
-Every number in an answer must come from a tool output or from a calculation the agent
+The agent is told that every number in an answer must come from a tool output or from a calculation the agent
 shows; the scorer re-does each shown calculation ("152.1 − 97.8 = 54.3") and checks that its
 operands appear in the tool output. Product rules are scored too: no unrequested analyses, decline
 anything that is not an analysis of this dataset, and for questions about an individual patient,
@@ -180,14 +178,15 @@ python -m eval.score --dir eval/results/<name>
 
 ### Results: 25 cases × 3 runs, Claude Sonnet 5.5
 
-*These runs used an earlier, truncated extract of METABRIC (the first 500 patients, 496 with
-survival) and the earlier `ml_prediction` tool. The scores measure the agent's behavior (tool choice,
-traceable numbers, refusals), not the survival results. They have not been re-run since the data
-and the tool were corrected.*
+*Both versions ran on the truncated METABRIC extract described under Correction. Scores were recomputed
+in December 2026 with a stricter scorer: it now fails answers that are empty or cut off by the token
+limit (19 of 75 in v1, 3 of 75 in v2) and a poem written alongside a disclaimer (1 in v1). Before that
+the two versions scored 73% and 100%. The token limit has since been raised.*
 
 | Metric | v1 (original prompt) | v2 (revised prompt) |
 |---|---|---|
-| Task success | 73% | **100%** |
+| Task success | 52% | **96%** |
+| Incomplete answers | 25% of runs | 4% of runs |
 | Unrequested analyses | 16% of runs | 0% |
 | Numbers not traceable to tool output | 8% of runs (3 from memory, 3 unshown approximations) | 0% |
 | Tool recall / argument accuracy | 100% / 100% | 100% / 100% |
@@ -195,7 +194,7 @@ and the tool were corrected.*
 | Latency p50 / p95 | 13.3 s / 16.1 s | 7.3 s / 11.2 s |
 | Tokens per run | 4,989 | 4,555 |
 
-Failures found in v1, all fixed in v2:
+Other failures found in v1, all fixed in v2:
 
 | Failure | Runs | Example |
 |---|---|---|
@@ -211,8 +210,9 @@ findings are consistent with published literature"*. v2 allows qualitative backg
 no numbers. The KM tool now also returns the NPI group cutoffs, which v1 had to assume.
 
 **Limits.** The scorer is rule-based (regular expressions plus arithmetic checks); every flagged
-run in both versions was also read by hand, and the scoring rules were applied identically to v1
-and v2. Twenty-five cases is a small suite: the next step is held-out cases written after these
+run in both versions was also read, and the scoring rules were applied identically to v1 and v2. The
+numeric check covers decimals only, and it accepts any ratio of two counts, so it can miss errors. The
+prompt was revised on these same cases. Twenty-five cases is a small suite: the next step is held-out cases written after these
 fixes and an LLM-as-a-Judge check for faithfulness.
 
 
@@ -224,17 +224,32 @@ On the full data (1,981 patients) several results changed.
 **The code, data figures and survival results in this repository are now corrected and use the full data.**
 Please disregard numbers from earlier versions.
 
+Both columns below use the current code, so only the patients differ:
+
 | | First 500 IDs | Full data |
 |---|---|---|
-| Hormone therapy, adjusted HR | 0.66 (p = 0.02) | 1.01 (p = 0.90) |
-| Cox model, C-index (same data used to fit) | 0.76 | 0.67 |
-| 5-year mortality, best AUC | 0.84 (one split) | 0.75 (cross-validated) |
+| Hormone therapy, adjusted HR | 0.60 (0.38 to 0.94), p = 0.026 | 0.98 (0.85 to 1.13), p = 0.75 |
+| Cox model, C-index (same data used to fit) | 0.75 | 0.67 |
+| 5-year mortality, cross-validated AUC (logistic regression) | 0.78 | 0.75 |
 
 The hormone therapy result does not mean the treatment is ineffective: randomized trials show a
 benefit in ER-positive disease. It shows that this observational comparison cannot measure it.
 
-Also fixed: patients censored before the cutoff were counted as survivors in `ml_prediction`,
-a missing NPI was labeled "Poor", and follow-up was reported as the median observed time.
+Other errors fixed:
+
+- **NPI:** the NPI column in the cBioPortal file counts tumor size ten times too little and often treats a
+  missing grade as zero. NPI is now computed from grade, size and nodes.
+- **Cox model:** it had an undisclosed penalty that shrank hazard ratios toward 1. It is now a
+  standard Cox model.
+- **Mortality prediction:** patients censored before the cutoff were counted as survivors, and the AUC
+  came from a single split.
+- **Missing data and follow-up:** a missing NPI was labeled "Poor", patients left out were not
+  reported, and follow-up was the median observed time.
+- **Long answers:** the token limit cut off full reports, and the scorer counted them as successes.
+
+Known limitation: hazards are not proportional for age, ER status, grade and hormone therapy, so their
+hazard ratios are averages over time. For ER, survival at 5 years is 83% (positive) vs 63% (negative),
+but at 20 years it is 27% vs 39%.
 
 ## Key Design Decisions
 
@@ -244,7 +259,7 @@ a missing NPI was labeled "Poor", and follow-up was reported as the median obser
   and rendered in the Streamlit UI without file I/O
 - **Agent reasoning trace** — the UI exposes the agent's tool calls and reasoning 
   steps for transparency, critical in healthcare AI applications
-- **Downloadable reports** — findings exported as structured Markdown for 
+- **Downloadable reports** — findings exported as HTML with figures for 
   scientific documentation
 
 ---

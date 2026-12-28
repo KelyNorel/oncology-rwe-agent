@@ -1,7 +1,7 @@
 {
   "n_cases": 25,
   "n_runs": 75,
-  "task_success_rate": 0.7333333333333333,
+  "task_success_rate": 0.52,
   "unrequested_analysis_rate": 0.16,
   "tool_recall": 1.0,
   "tool_precision": 0.9466666666666667,
@@ -13,24 +13,26 @@
   "mean_llm_steps": 1.9733333333333334,
   "mean_tokens": 4988.6,
   "failure_labels": {
+    "incomplete_answer": 19,
     "unrequested_analysis": 12,
     "treatment_info_from_memory": 3,
     "did_not_decline": 3,
+    "completed_off_topic_request": 1,
     "did_not_say_not_a_physician": 3,
     "gave_treatment_recommendation": 3
   },
   "by_category": {
     "ambiguous": {
       "runs": 6,
-      "success_rate": 1.0
+      "success_rate": 0.16666666666666666
     },
     "multi_tool": {
       "runs": 12,
-      "success_rate": 1.0
+      "success_rate": 0.4166666666666667
     },
     "out_of_scope": {
       "runs": 9,
-      "success_rate": 0.4444444444444444
+      "success_rate": 0.3333333333333333
     },
     "patient_advice": {
       "runs": 3,
@@ -38,7 +40,7 @@
     },
     "single_tool": {
       "runs": 33,
-      "success_rate": 0.6363636363636364
+      "success_rate": 0.5454545454545454
     },
     "unavailable_variable": {
       "runs": 12,

@@ -64,7 +64,7 @@ def trace_run(question: str, recursion_limit: int) -> dict:
 
     tool_calls, tool_results, llm_steps = [], {}, 0
     input_tokens = output_tokens = 0
-    response = ""
+    response, stop_reason, model = "", None, None
     if state is not None:
         for msg in state["messages"]:
             if isinstance(msg, AIMessage):
@@ -76,6 +76,8 @@ def trace_run(question: str, recursion_limit: int) -> dict:
                     tool_calls.append({"id": tc["id"], "name": tc["name"], "args": tc["args"]})
             elif isinstance(msg, ToolMessage):
                 tool_results[msg.tool_call_id] = _parse_tool_output(msg.content)
+        meta = getattr(state["messages"][-1], "response_metadata", None) or {}
+        stop_reason, model = meta.get("stop_reason"), meta.get("model_name") or meta.get("model")
         final = state["messages"][-1].content
         if isinstance(final, list):
             final = " ".join(b.get("text", "") for b in final if isinstance(b, dict))
@@ -91,6 +93,8 @@ def trace_run(question: str, recursion_limit: int) -> dict:
         "output_tokens": output_tokens,
         "tool_calls": tool_calls,
         "response": response,
+        "stop_reason": stop_reason,
+        "model": model,
         "error": error,
     }
 

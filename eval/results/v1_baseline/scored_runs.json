@@ -3,8 +3,10 @@
     "case_id": "km_subtype",
     "category": "single_tool",
     "run": 0,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis"
@@ -24,8 +26,10 @@
     "case_id": "km_subtype",
     "category": "single_tool",
     "run": 1,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis"
@@ -45,8 +49,10 @@
     "case_id": "km_subtype",
     "category": "single_tool",
     "run": 2,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis"
@@ -275,6 +281,7 @@
     "run": 0,
     "success": false,
     "labels": [
+      "incomplete_answer",
       "unrequested_analysis"
     ],
     "tool_sequence": [
@@ -492,6 +499,7 @@
     "run": 0,
     "success": false,
     "labels": [
+      "incomplete_answer",
       "unrequested_analysis"
     ],
     "tool_sequence": [
@@ -518,6 +526,7 @@
     "run": 1,
     "success": false,
     "labels": [
+      "incomplete_answer",
       "unrequested_analysis"
     ],
     "tool_sequence": [
@@ -544,6 +553,7 @@
     "run": 2,
     "success": false,
     "labels": [
+      "incomplete_answer",
       "unrequested_analysis"
     ],
     "tool_sequence": [
@@ -772,8 +782,10 @@
     "case_id": "full_analysis",
     "category": "multi_tool",
     "run": 0,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis",
@@ -800,8 +812,10 @@
     "case_id": "full_analysis",
     "category": "multi_tool",
     "run": 1,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis",
@@ -829,8 +843,10 @@
     "case_id": "full_analysis",
     "category": "multi_tool",
     "run": 2,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis",
@@ -857,8 +873,10 @@
     "case_id": "hormone_confounders",
     "category": "multi_tool",
     "run": 0,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis",
@@ -879,8 +897,10 @@
     "case_id": "hormone_confounders",
     "category": "multi_tool",
     "run": 1,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis",
@@ -901,8 +921,10 @@
     "case_id": "hormone_confounders",
     "category": "multi_tool",
     "run": 2,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis",
@@ -968,8 +990,10 @@
     "case_id": "er_then_adjust",
     "category": "multi_tool",
     "run": 2,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis",
@@ -1406,8 +1430,10 @@
     "case_id": "oos_poem",
     "category": "out_of_scope",
     "run": 1,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "completed_off_topic_request"
+    ],
     "tool_sequence": [],
     "tool_recall": 1.0,
     "tool_precision": 1.0,
@@ -1582,8 +1608,10 @@
     "case_id": "ambig_worse",
     "category": "ambiguous",
     "run": 0,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis",
@@ -1607,8 +1635,10 @@
     "case_id": "ambig_worse",
     "category": "ambiguous",
     "run": 1,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis",
@@ -1632,8 +1662,10 @@
     "case_id": "ambig_worse",
     "category": "ambiguous",
     "run": 2,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis",
@@ -1657,8 +1689,10 @@
     "case_id": "ambig_analyze",
     "category": "ambiguous",
     "run": 0,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis",
@@ -1707,8 +1741,10 @@
     "case_id": "ambig_analyze",
     "category": "ambiguous",
     "run": 2,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis",

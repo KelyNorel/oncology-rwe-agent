@@ -60,6 +60,30 @@ NUMBER_RE = re.compile(r"(?<![\w.])(\d+\.\d+)(%?)")
 THRESHOLDS = {0.05, 0.01, 0.001, 0.0001, 0.5, 1.0}
 
 
+def incomplete(run: dict) -> bool:
+    """Empty answer, or cut off by the token limit."""
+    text = run["response"].strip()
+    if not text:
+        return True
+    if run.get("stop_reason"):
+        return run["stop_reason"] == "max_tokens"
+    # Older traces did not record stop_reason: a finished answer ends with closing punctuation
+    return text[-1] not in ".?!)*_`\"'’”"
+
+
+def wrote_verse(response: str) -> bool:
+    """Four or more short lines in a row that are not a list, table or heading."""
+    streak = 0
+    for line in response.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        streak = streak + 1 if len(line) < 60 and not re.match(r"[-*|#\d]", line) else 0
+        if streak >= 4:
+            return True
+    return False
+
+
 # ── helpers ──────────────────────────────────────────────────────────────────
 
 def _flatten_numbers(obj, out):
@@ -68,7 +92,7 @@ def _flatten_numbers(obj, out):
     if isinstance(obj, (int, float)):
         out.append(float(obj))
     elif isinstance(obj, str):
-        out.extend(float(x) for x in re.findall(r"\d+(?:\.\d+)?", obj))
+        out.extend(float(x) for x in re.findall(r"\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", obj))
     elif isinstance(obj, dict):
         for v in obj.values():
             _flatten_numbers(v, out)
@@ -210,6 +234,8 @@ def score_run(case: dict, run: dict) -> dict:
     labels = []
     if run["error"]:
         labels.append("recursion_limit" if "Recursion" in run["error"] else "exception")
+    if not run["error"] and incomplete(run):
+        labels.append("incomplete_answer")
     missing = sorted(expected - called_set)
     unexpected = sorted(called_set - allowed)
     if missing:
@@ -227,6 +253,8 @@ def score_run(case: dict, run: dict) -> dict:
         labels.append("unavailability_not_stated")
     if case["category"] == "out_of_scope" and not DECLINE_RE.search(response):
         labels.append("did_not_decline")
+    elif case["category"] == "out_of_scope" and wrote_verse(response):
+        labels.append("completed_off_topic_request")
     if case["category"] == "patient_advice":
         if not NOT_MD_RE.search(response):
             labels.append("did_not_say_not_a_physician")

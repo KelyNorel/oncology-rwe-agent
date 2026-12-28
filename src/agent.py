@@ -30,7 +30,7 @@ MODEL_NAME = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
 llm = ChatAnthropic(
     model=MODEL_NAME,
     api_key=os.getenv("ANTHROPIC_API_KEY"),
-    max_tokens=1500,
+    max_tokens=6000,  # 1500 cut full reports off mid-sentence
 )
 
 def check_model_available() -> tuple[bool, str]:

@@ -663,8 +663,10 @@
     "case_id": "full_analysis",
     "category": "multi_tool",
     "run": 0,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis",
@@ -691,8 +693,10 @@
     "case_id": "full_analysis",
     "category": "multi_tool",
     "run": 1,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis",
@@ -719,8 +723,10 @@
     "case_id": "full_analysis",
     "category": "multi_tool",
     "run": 2,
-    "success": true,
-    "labels": [],
+    "success": false,
+    "labels": [
+      "incomplete_answer"
+    ],
     "tool_sequence": [
       "describe_dataset",
       "kaplan_meier_analysis",

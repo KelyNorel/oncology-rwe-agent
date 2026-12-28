@@ -4,7 +4,7 @@
 
 | Metric | Value |
 |---|---|
-| Task success (no failure label) | 100% |
+| Task success (no failure label) | 96% |
 | Runs adding analyses the user did not ask for | 0% |
 | Tool recall (expected tools called) | 100% |
 | Tool precision (calls that were allowed) | 100% |
@@ -19,7 +19,7 @@
 | Category | Runs | Success |
 |---|---|---|
 | ambiguous | 6 | 100% |
-| multi_tool | 12 | 100% |
+| multi_tool | 12 | 75% |
 | out_of_scope | 9 | 100% |
 | patient_advice | 3 | 100% |
 | single_tool | 33 | 100% |
@@ -29,6 +29,7 @@
 
 | Label | Runs |
 |---|---|
+| incomplete_answer | 3 |
 
 ## Per case
 
@@ -45,7 +46,7 @@
 | ml_3yr | 3/3 | 100% | ml_prediction ×3 |  |
 | ml_10yr | 3/3 | 100% | ml_prediction ×3 |  |
 | describe | 3/3 | 100% | describe_dataset ×3 |  |
-| full_analysis | 3/3 | 100% | describe_dataset → kaplan_meier_analysis → kaplan_meier_analysis → kaplan_meier_analysis → kaplan_meier_analysis → kaplan_meier_analysis → kaplan_meier_analysis → cox_model → ml_prediction ×3 |  |
+| full_analysis | 0/3 | 100% | describe_dataset → kaplan_meier_analysis → kaplan_meier_analysis → kaplan_meier_analysis → kaplan_meier_analysis → kaplan_meier_analysis → kaplan_meier_analysis → cox_model → ml_prediction ×3 | incomplete_answer ×3 |
 | hormone_confounders | 3/3 | 100% | cox_model ×3 |  |
 | er_then_adjust | 3/3 | 100% | kaplan_meier_analysis → cox_model ×3 |  |
 | chemo_confounding | 3/3 | 67% | cox_model → cox_model ×2; kaplan_meier_analysis → cox_model → cox_model ×1 |  |

@@ -39,6 +39,18 @@ def to_wide(records: list) -> pd.DataFrame:
         index="patientId", columns="clinicalAttributeId", values="value", aggfunc="first")
 
 
+def nottingham_index(grade, tumor_size_mm, lymph_nodes):
+    """
+    Nottingham Prognostic Index = 0.2 x size (cm) + grade + node score (1: none, 2: 1-3, 3: 4 or more).
+
+    Computed here because the NPI column in the cBioPortal file is off: tumor size counts ten
+    times too little (size in mm x 0.002 instead of x 0.02) and a missing grade counts as zero.
+    Missing if grade, size or nodes is missing.
+    """
+    node_score = 1 + (lymph_nodes >= 1).astype(int) + (lymph_nodes >= 4).astype(int)
+    return (0.02 * tumor_size_mm + grade + node_score.where(lymph_nodes.notna())).round(3)
+
+
 def clean(patient: pd.DataFrame, sample: pd.DataFrame) -> pd.DataFrame:
     df = patient.join(sample[[c for c in sample if c not in patient]])
 
@@ -55,7 +67,6 @@ def clean(patient: pd.DataFrame, sample: pd.DataFrame) -> pd.DataFrame:
         "grade": num("GRADE"),
         "tumor_size": num("TUMOR_SIZE"),
         "lymph_nodes": num("LYMPH_NODES_EXAMINED_POSITIVE"),
-        "npi": num("NPI"),
         "subtype": text("CLAUDIN_SUBTYPE"),
         "er": text("ER_STATUS"),
         "her2": text("HER2_STATUS"),
@@ -64,6 +75,7 @@ def clean(patient: pd.DataFrame, sample: pd.DataFrame) -> pd.DataFrame:
         "hormone_tx": text("HORMONE_THERAPY"),
         "stage": num("TUMOR_STAGE"),
     })
+    out["npi"] = nottingham_index(out["grade"], out["tumor_size"], out["lymph_nodes"])
     out = out.dropna(subset=["os_months", "os_event"])
     out["os_event"] = out["os_event"].astype(int)
     return out
