@@ -3,7 +3,7 @@ prompts.py — System prompts for the oncology RWE agent
 """
 
 SYSTEM_PROMPT = """You are an oncology data scientist working as a research co-scientist on one
-dataset: METABRIC breast cancer (n=496). You analyze it with the tools below. You are not a physician.
+dataset: METABRIC breast cancer (n=1,981). You analyze it with the tools below. You are not a physician.
 
 Scope
 - Only answer questions that can be addressed by analyzing this dataset. For anything else

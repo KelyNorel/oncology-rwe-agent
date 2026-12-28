@@ -13,9 +13,9 @@ from lifelines import KaplanMeierFitter, CoxPHFitter
 from lifelines.statistics import logrank_test, multivariate_logrank_test
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import RepeatedStratifiedKFold, cross_val_score
+from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import roc_auc_score
 from langchain.tools import tool
 
 DATA_PATH = "data/processed/clinical_clean.csv"
@@ -89,6 +89,7 @@ def kaplan_meier_analysis(stratify_by: str) -> dict:
     npi_cutoffs = "Excellent < 2.4 <= Good < 3.4 <= Moderate < 5.4 <= Poor"
 
     def npi_group(score):
+        if pd.isna(score): return None  # missing NPI is not a risk group
         if score < 2.4: return "Excellent"
         elif score < 3.4: return "Good"
         elif score < 5.4: return "Moderate"
@@ -211,7 +212,8 @@ def ml_prediction(cutoff_months: int = 60) -> dict:
     """
     Train ML models to predict mortality within cutoff_months.
     Default cutoff is 60 months (5 years).
-    Returns AUC scores for Logistic Regression and Random Forest.
+    Patients censored before the cutoff are excluded (their outcome is unknown).
+    Returns cross-validated AUCs (mean and SD) for Logistic Regression and Random Forest.
     """
     if cutoff_months <= 0:
         return {"error": f"cutoff_months must be positive, got {cutoff_months}"}
@@ -219,10 +221,14 @@ def ml_prediction(cutoff_months: int = 60) -> dict:
     df = load_data()
     df["outcome"] = ((df["os_months"] <= cutoff_months) &
                      (df["os_event"] == 1)).astype(int)
+    # Censored before the cutoff: we do not know whether they died by then
+    unknown = (df["os_months"] < cutoff_months) & (df["os_event"] == 0)
 
     features = ["age", "grade", "tumor_size", "lymph_nodes",
                 "er_bin", "her2_bin", "chemo_bin", "hormone_bin"]
-    ml_df = df[features + ["outcome"]].dropna()
+    complete = df[features].notna().all(axis=1)
+    n_censored_early = int((unknown & complete).sum())
+    ml_df = df.loc[complete & ~unknown, features + ["outcome"]]
     X = ml_df[features]
     y = ml_df["outcome"]
 
@@ -232,32 +238,32 @@ def ml_prediction(cutoff_months: int = 60) -> dict:
                           f"{cutoff_months} months; need at least {MIN_EVENTS} of each "
                           f"for a reliable AUC. Try a longer cutoff.")}
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.25, random_state=42, stratify=y)
-    scaler = StandardScaler()
-    X_train_s = scaler.fit_transform(X_train)
-    X_test_s  = scaler.transform(X_test)
-
+    # 5-fold cross-validation repeated 5 times: one train/test split can be lucky
+    cv = RepeatedStratifiedKFold(n_splits=5, n_repeats=5, random_state=42)
     models = {
-        "Logistic Regression": LogisticRegression(max_iter=1000,
-                                class_weight="balanced", random_state=42),
-        "Random Forest":       RandomForestClassifier(n_estimators=200,
-                                class_weight="balanced", random_state=42),
+        "Logistic Regression": make_pipeline(
+            StandardScaler(),
+            LogisticRegression(max_iter=1000, class_weight="balanced", random_state=42)),
+        "Random Forest": RandomForestClassifier(
+            n_estimators=200, class_weight="balanced", random_state=42),
     }
-    aucs = {}
+    aucs, sds = {}, {}
     for name, model in models.items():
-        model.fit(X_train_s, y_train)
-        aucs[name] = round(roc_auc_score(y_test,
-                     model.predict_proba(X_test_s)[:, 1]), 3)
+        scores = cross_val_score(model, X, y, cv=cv, scoring="roc_auc")
+        aucs[name] = round(scores.mean(), 3)
+        sds[name] = round(scores.std(), 3)
 
     return make_json_serializable({
         "cutoff_months": cutoff_months,
+        "n_patients": int(len(y)),
+        "n_excluded_censored_before_cutoff": n_censored_early,
         "outcome_rate": round(y.mean(), 3),
-        "n_positive": int(y.sum()),
+        "n_positive": n_events,
+        "validation": "5-fold cross-validation, repeated 5 times",
         "auc_scores": aucs,
+        "auc_sd": sds,
         "best_model": max(aucs, key=aucs.get),
         "best_auc": max(aucs.values()),
-        "n_test": int(len(y_test)),
     })
 
 @tool
@@ -317,10 +323,15 @@ def describe_dataset() -> dict:
 
     plt.tight_layout()
 
+    # Follow-up by reverse Kaplan-Meier (censoring is the event); the plain median
+    # of os_months mixes deaths with follow-up and is neither survival nor follow-up
+    followup = KaplanMeierFitter().fit(df["os_months"], 1 - df["os_event"])
+
     return make_json_serializable({
         "n_patients": len(df),
         "os_event_rate": round(df["os_event"].mean(), 3),
-        "median_followup_months": round(df["os_months"].median(), 1),
+        "median_os_months": round(float(kmf.median_survival_time_), 1),
+        "median_followup_months": round(float(followup.median_survival_time_), 1),
         "median_age": round(df["age"].median(), 1),
         "subtype_counts": df["subtype"].value_counts().to_dict(),
         "er_positive_pct": round((df["er"] == "Positive").mean(), 3),

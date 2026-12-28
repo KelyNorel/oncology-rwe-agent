@@ -113,3 +113,36 @@ def test_ml_prediction_rejects_nonpositive_cutoff(cohort_csv, cutoff):
 def test_ml_prediction_rejects_cutoff_with_too_few_events(cohort_csv):
     out = tools.ml_prediction.invoke({"cutoff_months": 1})
     assert "error" in out
+
+
+def test_ml_prediction_excludes_patients_censored_before_cutoff(cohort_csv):
+    import pandas as pd
+
+    df = pd.read_csv(cohort_csv)
+    unknown = ((df["os_months"] < 60) & (df["os_event"] == 0)).sum()
+    out = tools.ml_prediction.invoke({"cutoff_months": 60})
+    assert unknown > 0
+    assert out["n_excluded_censored_before_cutoff"] == unknown
+    assert out["n_patients"] == len(df) - unknown
+
+
+def test_km_does_not_put_missing_npi_in_a_risk_group(cohort_csv, tmp_path, monkeypatch):
+    import pandas as pd
+
+    df = pd.read_csv(cohort_csv)
+    df.loc[df.index[:10], "npi"] = float("nan")
+    path = tmp_path / "missing_npi.csv"
+    df.to_csv(path, index=False)
+    monkeypatch.setattr(tools, "DATA_PATH", str(path))
+
+    out = tools.kaplan_meier_analysis.invoke({"stratify_by": "npi_group"})
+    counted = sum(g["n"] for g in [*out["groups"].values(), *out["skipped_groups"].values()])
+    assert counted == len(df) - 10
+
+
+def test_followup_is_not_the_median_of_observed_times(cohort_csv):
+    import pandas as pd
+
+    out = tools.describe_dataset.invoke({})
+    # Deaths cut observed times short, so reverse Kaplan-Meier follow-up is longer
+    assert out["median_followup_months"] > pd.read_csv(cohort_csv)["os_months"].median()
